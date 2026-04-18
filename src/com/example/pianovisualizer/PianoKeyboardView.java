@@ -23,6 +23,7 @@ public class PianoKeyboardView extends View {
     private final Paint fillPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint borderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint glowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private final List<KeyRect> whiteKeys = new ArrayList<KeyRect>();
     private final List<KeyRect> blackKeys = new ArrayList<KeyRect>();
@@ -56,6 +57,10 @@ public class PianoKeyboardView extends View {
 
         glowPaint.setStyle(Paint.Style.FILL);
         glowPaint.setColor(Color.WHITE);
+
+        textPaint.setColor(Color.WHITE);
+        textPaint.setTextAlign(Paint.Align.CENTER);
+        textPaint.setTextSize(dp(12f));
     }
 
     @Override
@@ -86,7 +91,7 @@ public class PianoKeyboardView extends View {
             int semitone = midi % 12;
             boolean isBlack = isBlackSemitone(semitone);
             if (!isBlack) {
-                KeyRect rect = new KeyRect(midi - 21, x, 0f, x + whiteKeyWidth, height);
+                KeyRect rect = new KeyRect(midi - 21, midi, x, 0f, x + whiteKeyWidth, height);
                 whiteKeys.add(rect);
                 x += whiteKeyWidth;
                 whiteIndex++;
@@ -94,7 +99,7 @@ public class PianoKeyboardView extends View {
                 float centerX = whiteIndex * whiteKeyWidth;
                 float left = centerX - blackKeyWidth / 2f;
                 float right = centerX + blackKeyWidth / 2f;
-                KeyRect rect = new KeyRect(midi - 21, left, 0f, right, blackKeyHeight);
+                KeyRect rect = new KeyRect(midi - 21, midi, left, 0f, right, blackKeyHeight);
                 blackKeys.add(rect);
             }
             midi++;
@@ -106,14 +111,14 @@ public class PianoKeyboardView extends View {
         super.onDraw(canvas);
 
         for (KeyRect key : whiteKeys) {
-            drawKey(canvas, key);
+            drawKey(canvas, key, true);
         }
         for (KeyRect key : blackKeys) {
-            drawKey(canvas, key);
+            drawKey(canvas, key, false);
         }
     }
 
-    private void drawKey(Canvas canvas, KeyRect key) {
+    private void drawKey(Canvas canvas, KeyRect key, boolean isWhiteKey) {
         canvas.drawRect(key.left, key.top, key.right, key.bottom, fillPaint);
 
         double b = clamp(brightness[key.index], 0.0, 1.0);
@@ -124,6 +129,13 @@ public class PianoKeyboardView extends View {
         }
 
         canvas.drawRect(key.left, key.top, key.right, key.bottom, borderPaint);
+        if (isWhiteKey) {
+            String name = getMiddleCOctaveWhiteName(key.midi);
+            if (name != null) {
+                float y = key.bottom - dp(8f);
+                canvas.drawText(name, (key.left + key.right) / 2f, y, textPaint);
+            }
+        }
     }
 
     public void setBrightness(double[] values) {
@@ -140,6 +152,22 @@ public class PianoKeyboardView extends View {
         postInvalidateOnAnimation();
     }
 
+    private static String getMiddleCOctaveWhiteName(int midi) {
+        if (midi < 60 || midi > 71) {
+            return null;
+        }
+        switch (midi % 12) {
+            case 0: return "C";
+            case 2: return "D";
+            case 4: return "E";
+            case 5: return "F";
+            case 7: return "G";
+            case 9: return "A";
+            case 11: return "B";
+            default: return null;
+        }
+    }
+
     private static boolean isBlackSemitone(int semitone) {
         return semitone == 1 || semitone == 3 || semitone == 6 || semitone == 8 || semitone == 10;
     }
@@ -154,13 +182,15 @@ public class PianoKeyboardView extends View {
 
     private static class KeyRect {
         final int index;
+        final int midi;
         final float left;
         final float top;
         final float right;
         final float bottom;
 
-        KeyRect(int index, float left, float top, float right, float bottom) {
+        KeyRect(int index, int midi, float left, float top, float right, float bottom) {
             this.index = index;
+            this.midi = midi;
             this.left = left;
             this.top = top;
             this.right = right;
