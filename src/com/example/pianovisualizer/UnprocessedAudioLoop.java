@@ -17,6 +17,7 @@ public class UnprocessedAudioLoop {
     private static final int SAMPLE_RATE = 48000;
     private static final int CHANNEL_MASK = AudioFormat.CHANNEL_IN_MONO;
     private static final int ENCODING = AudioFormat.ENCODING_PCM_16BIT;
+    private static final int FRAME_SAMPLES = 960;
 
     private final FrameListener frameListener;
 
@@ -87,9 +88,9 @@ public class UnprocessedAudioLoop {
     }
 
     private void loopRead() {
-        short[] buffer = new short[2048];
+        short[] buffer = new short[FRAME_SAMPLES];
         while (running && audioRecord != null) {
-            int read = audioRecord.read(buffer, 0, buffer.length);
+            int read = audioRecord.read(buffer, 0, FRAME_SAMPLES);
             if (read > 0 && frameListener != null) {
                 frameListener.onFrame(buffer, read);
             }
